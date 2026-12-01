@@ -1,5 +1,9 @@
-"""Browser front page at "/" via content negotiation (fail-closed JSON intact)."""
+"""Verify the HTML and JSON root contracts using the suite CI discovers."""
 from __future__ import annotations
+
+import os
+import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -8,58 +12,53 @@ from app import app
 BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
 
 
-def test_browsers_get_responsive_html():
-    client = TestClient(app)
-    response = client.get("/", headers={"Accept": BROWSER_ACCEPT})
-    assert response.status_code == 200
-    assert "text/html" in response.headers["content-type"]
-    assert 'name="viewport"' in response.text
-    assert "Curation Atlas" in response.text
-    assert "nosniff" in response.headers.get("x-content-type-options", "")
+class BrowserFrontPageTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
 
+    def html_and_json(self):
+        html = self.client.get("/", headers={"Accept": BROWSER_ACCEPT}).text
+        response = self.client.get("/", headers={"Accept": "application/json"})
+        return html, response.json()
 
-def test_api_clients_get_unchanged_json():
-    client = TestClient(app)
-    response = client.get("/", headers={"Accept": "application/json"})
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("application/json")
-    body = response.json()
-    assert body["service"] == "curation-atlas-api"
-    assert body["role"] == "HEADLESS_API"
-    assert any(e["path"] == "/healthz" for e in body["entrypoints"])
+    def test_browsers_get_responsive_html(self):
+        response = self.client.get("/", headers={"Accept": BROWSER_ACCEPT})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/html", response.headers["content-type"])
+        self.assertIn('name="viewport"', response.text)
+        self.assertIn("Curation Atlas", response.text)
+        self.assertIn("nosniff", response.headers.get("x-content-type-options", ""))
 
+    def test_api_clients_get_unchanged_json(self):
+        response = self.client.get("/", headers={"Accept": "application/json"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.headers["content-type"].startswith("application/json"))
+        body = response.json()
+        self.assertEqual(body["service"], "curation-atlas-api")
+        self.assertEqual(body["role"], "HEADLESS_API")
+        self.assertIn("/healthz", [item["path"] for item in body["entrypoints"]])
 
-def test_default_request_keeps_headless_contract():
-    client = TestClient(app)
-    response = client.get("/")
-    assert response.headers["content-type"].startswith("application/json")
+    def test_default_request_keeps_headless_contract(self):
+        self.assertTrue(self.client.get("/").headers["content-type"].startswith("application/json"))
 
+    def test_html_binding_matches_json_when_revision_unset(self):
+        with patch.dict(os.environ):
+            os.environ.pop("ATLAS_SOURCE_REVISION", None)
+            html, body = self.html_and_json()
+        self.assertEqual(body["sourceBinding"], "UNKNOWN")
+        self.assertIn("UNKNOWN binding", html)
+        self.assertNotIn("DECLARED binding", html)
 
-def _html_and_json():
-    client = TestClient(app)
-    html = client.get("/", headers={"Accept": BROWSER_ACCEPT}).text
-    body = client.get("/", headers={"Accept": "application/json"}).json()
-    return html, body
+    def test_html_binding_declared_when_revision_set(self):
+        revision = "abc123" + "0" * 34
+        with patch.dict(os.environ, {"ATLAS_SOURCE_REVISION": revision}):
+            html, body = self.html_and_json()
+        self.assertEqual(body["sourceBinding"], "DECLARED")
+        self.assertIn("DECLARED binding", html)
+        self.assertIn(revision, html)
 
-
-def test_html_binding_matches_json_when_revision_unset(monkeypatch):
-    monkeypatch.delenv("ATLAS_SOURCE_REVISION", raising=False)
-    html, body = _html_and_json()
-    assert body["sourceBinding"] == "UNKNOWN"
-    assert "UNKNOWN binding" in html
-    assert "DECLARED binding" not in html
-
-
-def test_html_binding_declared_when_revision_set(monkeypatch):
-    revision = "abc123" + "0" * 34
-    monkeypatch.setenv("ATLAS_SOURCE_REVISION", revision)
-    html, body = _html_and_json()
-    assert body["sourceBinding"] == "DECLARED"
-    assert "DECLARED binding" in html
-    assert revision in html
-
-
-def test_html_never_claims_signed_receipt():
-    html, _ = _html_and_json()
-    assert "signed receipt" not in html.lower()
-    assert "UNSIGNED" in html
+    def test_html_never_claims_signed_receipt(self):
+        html, _ = self.html_and_json()
+        self.assertNotIn("signed receipt", html.lower())
+        self.assertIn("UNSIGNED", html)

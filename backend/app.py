@@ -106,7 +106,7 @@ h1{font-size:clamp(1.5rem,5vw,2.2rem);margin:.3em 0}
 p,li{color:var(--dim)}
 a{color:var(--accent)}
 code{background:#0e1420;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.card{overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
 .badge{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;margin:4px 6px 12px 0;text-decoration:none;color:var(--ink);background:#0e1420}
 </style>
 </head>
