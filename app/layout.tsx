@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body className="antialiased">{children}</body></html>;
+  return <html lang="en"><head>
+        <link rel="stylesheet" href="/szl-space-hologram.css" data-szl-space-holo-v2="style" />
+      </head>
+      <body className="antialiased">{children}        <script src="/szl-space-hologram.js" data-szl-space-slug="curation-atlas" defer data-szl-space-holo-v2="script"></script>
+</body></html>;
 }
