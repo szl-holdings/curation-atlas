@@ -19,6 +19,10 @@ This repository is a **source candidate**, not a deployment receipt. A local
 test, build, GitHub commit, Hugging Face Space build, Site publish, product
 route, and proof route are separate states that each require their own readback.
 
+## Scope and data boundary
+
+Curation Atlas is a public-source curation audit for the `szl-holdings` GitHub organization. The optional service performs a bounded scan of public repositories and accepts no arbitrary organization, browser-supplied private-repository token, write action, model decode, or policy change. Scores describe only sampled public repositories. A non-clinical scope is unstated and UNKNOWN.
+
 ## Shape and evidence boundary
 
 - `app/` and `lib/` contain the browser UI, public GitHub scanner, comparison,
@@ -117,3 +121,14 @@ The API's Docker Space is
 built from `backend/`. Read the source revision it runs from the Space's own
 card and commit history; it can lag this repository's head, and a running Space
 is not evidence that it serves this source.
+
+
+
+## What this is NOT
+
+- Neither component edits repositories or enforces policy.
+- The repository is a source candidate, not a deployment receipt; local tests, builds, commits, Space builds, Site publishes, product routes, and proof routes require separate readbacks.
+- Scores are not an organization-wide certification.
+- A browser-exported digest is not a signed Khipu receipt.
+- The service root is not a product page or readiness attestation, and `/healthz` reports process liveness, not upstream readiness or release attestation.
+- CI success does not prove that a Space or Site is running.
