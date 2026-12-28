@@ -13,15 +13,27 @@ const { d1, r2 } = hostingConfig;
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
 
-const localBindings = {
-  ...(d1 ? {
-    [d1]: {
-      type: "d1" as const,
-      name: "site-creator-d1",
-      id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
-    },
-  } : {}),
-  ...(r2 ? { [r2]: { type: "r2" as const, name: "site-creator-r2" } } : {}),
+const localBindingConfig = {
+  name: "curation-atlas",
+  main: "vinext/server/fetch-handler",
+  compatibility_flags: ["nodejs_compat"],
+  d1_databases: d1
+    ? [
+        {
+          binding: d1,
+          database_name: "site-creator-d1",
+          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+        },
+      ]
+    : [],
+  r2_buckets: r2
+    ? [
+        {
+          binding: r2,
+          bucket_name: "site-creator-r2",
+        },
+      ]
+    : [],
 };
 
 export default defineConfig(async () => {
@@ -50,15 +62,7 @@ export default defineConfig(async () => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
-        config: (loaded) => ({
-          ...loaded,
-          worker: {
-            ...loaded.worker,
-            entrypoint: "vinext/server/fetch-handler",
-            compatibilityFlags: [...new Set([...(loaded.worker.compatibilityFlags ?? []), "nodejs_compat"])],
-            env: { ...loaded.worker.env, ...localBindings },
-          },
-        }),
+        config: localBindingConfig,
       }),
     ],
   };
