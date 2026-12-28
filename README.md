@@ -49,7 +49,7 @@ Curation Atlas is a public-source curation audit for the `szl-holdings` GitHub o
 
 ## Local verification
 
-The frontend requires Node.js 22.13 or newer. From this directory:
+The frontend requires Node.js 22.19 or newer. From this directory:
 
 ```text
 npm ci
