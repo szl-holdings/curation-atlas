@@ -39,6 +39,7 @@ next-env.d.ts
 *.tsbuildinfo
 /dist/
 /.wrangler/
+/.cloudflare/output/
 # Checkout-local execution profile and tool state; never publish them.
 /.sites-runtime/
 /.agents/
@@ -47,3 +48,5 @@ next-env.d.ts
 /work/
 __pycache__/
 *.py[cod]
+
+/.cloudflare/state/
